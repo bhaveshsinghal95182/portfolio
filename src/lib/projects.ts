@@ -199,7 +199,7 @@ export const projects: Project[] = [
     npmPackage: "kickstart-express",
     npmSince: "2025-07-28",
     category: "package",
-    featured: true,
+    featured: false,
     stack: ["TypeScript", "Node.js", "Inquirer"],
     accent: "red",
     fallbackMilestone: "1k+ weekly downloads",
@@ -257,7 +257,7 @@ export const projects: Project[] = [
     npmPackage: "company-logos",
     npmSince: "2025-08-21",
     category: "package",
-    featured: true,
+    featured: false,
     stack: ["TypeScript", "Node.js", "React"],
     accent: "blue",
     fallbackMilestone: "500+ weekly downloads",
@@ -813,6 +813,257 @@ export const projects: Project[] = [
           heading: "Sessions and one command",
           body: [
             "I used JWT for sessions and left Redis optional for caching. `docker compose up` starts the frontend, backend and MongoDB together, and I added an AI endpoint behind the editor for suggestions and questions.",
+          ],
+        },
+      ],
+    },
+  },
+  {
+    slug: "battd",
+    name: "battd",
+    tagline: "A battery daemon for one laptop, with a rig that proves each power knob",
+    category: "product",
+    featured: true,
+    stack: ["Rust", "Linux", "systemd", "udev"],
+    accent: "green",
+    fallbackMilestone: "1.4 MB binary, 4.3 MB RSS",
+    updated: "2026-11-27",
+    caseStudy: {
+      summary:
+        "I wrote battd for this laptop, an Acer Nitro V 15 with an RTX 4050, after the battery fell to 66% health in 680 cycles. The stock setup changed only the CPU profile on battery, and the NVIDIA GPU stayed awake almost all the time because Omarchy exports NVIDIA environment variables to the whole session. The project is four binaries: the root daemon, a control CLI, an A/B benchmark and a telemetry logger.",
+      sections: [
+        {
+          heading: "What the daemon owns",
+          body: [
+            "On battery, battd launches applications against the integrated GPU and keeps Chromium and GTK apps off `/dev/nvidia*`; on AC it hands the discrete GPU back and restores the power settings for that state. It also sets the panel refresh rate, Wi-Fi power save and ASPM, and writes its state so a crash or reboot does not leave a stale override behind.",
+            "I kept the daemon event-driven instead of polling. It wakes about three times a minute, the stripped binary is 1.4 MB and it sits at 4.3 MB RSS, which matters when the thing saving power is itself a process on the battery.",
+          ],
+        },
+        {
+          heading: "Proving a knob before trusting it",
+          body: [
+            "Most power advice is folklore, so I built `battune` to test one knob at a time. It runs alternating A/B trials under a scripted workload, reads whole-platform power from RAPL, watches `kmsg` for driver errors, and returns KEEP or REVERT from the measurement. `battlog` records JSONL telemetry and audits the machine against the expected state.",
+            "I did not add an 80% charge cap. The pack is already worn, and at 38 Wh usable a cap would cost more runtime each day than it could save in lifespan. That decision is written down with the numbers rather than left implicit.",
+          ],
+        },
+      ],
+    },
+  },
+  {
+    slug: "homewatch",
+    name: "homewatch",
+    tagline: "A single-host monitor with a tailnet-only dashboard and Telegram alerts",
+    url: "https://github.com/bhaveshsinghal95182/homewatch",
+    urlLabel: "Source",
+    githubRepo: "homewatch",
+    category: "product",
+    featured: false,
+    stack: ["Rust", "Linux", "systemd", "Docker"],
+    accent: "blue",
+    fallbackMilestone: "24 hours of one-minute history",
+    updated: "2026-10-08",
+    caseStudy: {
+      summary:
+        "Homewatch watches the one laptop that runs everything else: the media stack, the reminder daemon and the tailnet. It reads power, thermal and memory data from `/proc` and `/sys`, checks NetworkManager, Tailscale, systemd and Docker on a schedule, and serves a small dashboard with 24 hours of one-minute history.",
+      sections: [
+        {
+          heading: "Alerts that do not repeat",
+          body: [
+            "I made Telegram send one message per alert transition rather than one per sample. The queue is bounded at 50 entries and drops the oldest, so a flapping service cannot fill the chat or the process memory. Docker and Tailscale failures also appear in the status snapshot, not only in the log.",
+          ],
+        },
+        {
+          heading: "Small enough to leave running",
+          body: [
+            "The listener binds to loopback by default and refuses anything that is not loopback or a tailnet peer, so the dashboard can be reached from a phone without exposing it to the LAN. The local notification API requires a header, caps the body at 4 KB and a document at 50 MB, and uses the bot credentials the daemon already has, so other programs do not need to store a token.",
+            "ClockSync uses that endpoint as its fallback path: if the phone does not acknowledge a reminder, Homewatch delivers it through Telegram.",
+          ],
+        },
+      ],
+    },
+  },
+  {
+    slug: "clocksync",
+    name: "ClockSync",
+    tagline:
+      "A shared clock where the laptop owns the schedule and the phone acknowledges it",
+    category: "product",
+    featured: true,
+    stack: ["Python", "FastAPI", "SQLite", "Kotlin", "MCP"],
+    accent: "blue",
+    fallbackMilestone: "Native Android app",
+    updated: "2026-11-25",
+    caseStudy: {
+      summary:
+        "I built ClockSync because reminders kept splitting between a phone and a laptop. Agents could write a reminder into a chat, but nothing rang. The laptop now owns the schedule in SQLite, `clockd` serves it on loopback, and a native Android app acknowledges each alarm; an agent can create items over MCP but cannot silently delete them.",
+      sections: [
+        {
+          heading: "One owner for the schedule",
+          body: [
+            "`clockctl` parses times like `tomorrow at 9:30 am` and reports an ambiguity instead of guessing when a bare time could be AM or PM. Items live in SQLite, and `clockd` exposes them over a small ASGI app. Pairing prints a code that expires after ten minutes and can be exchanged once; after that the phone gets a device token and push credentials, and the laptop stores only a SHA-256 hash of the token and a Fernet-encrypted copy of the push password.",
+          ],
+        },
+        {
+          heading: "Delivery when either side is offline",
+          body: [
+            "Every change writes an outbox row per paired device. The publisher sends only a type, a nonce and a change id, and keeps the same nonce across retries so a duplicate push cannot create a duplicate alarm. If the phone has not acknowledged a command after ten seconds, the fallback path sends it through Homewatch and Telegram; an acknowledgement cancels every unsent event for that command.",
+            "Delete and disable are revision-bound. An agent has to present the revision it saw and then confirm the returned token, which makes an accidental delete from a stale context fail instead of succeeding.",
+          ],
+        },
+      ],
+    },
+  },
+  {
+    slug: "anigoblin",
+    name: "AniGoblin",
+    tagline: "Every current-season anime, published to Telegram from a Sonarr library",
+    category: "product",
+    featured: false,
+    stack: ["Python", "FastAPI", "ffmpeg", "Docker", "Telegram"],
+    accent: "purple",
+    fallbackMilestone: "Cloud bot, laptop off",
+    updated: "2026-11-17",
+    caseStudy: {
+      summary:
+        "AniGoblin publishes every current-season anime to Telegram from the Sonarr library the media stack already fills. Sonarr sends a webhook or gets polled, AniList supplies the lineup, the worker encodes four quality tiers on the RTX 4050, uploads them to a private archive channel and posts a card to a public topic for each show.",
+      sections: [
+        {
+          heading: "The pipeline",
+          body: [
+            "A FastAPI core runs the worker, ffmpeg and a Telethon userbot. The lineup goes from AniList to Sonarr to one forum topic per show, then the worker probes each file and plans the variants. Encoding uses NVDEC, `scale_cuda` and NVENC; a 4K source that is already under the 1.9 GB cap is remuxed rather than re-encoded, and anything larger becomes an HEVC HD rip.",
+            "Every upload is verified before the local file is deleted and the torrent is unmonitored, so the archive channel is the source of truth and the laptop does not accumulate a second library.",
+          ],
+        },
+        {
+          heading: "The bot stays up",
+          body: [
+            "The public bot is a Neon Function, not a process on the laptop. It takes `/start <token>`, checks the allowlist and calls `copyMessage`, which moves the archived file server-side and avoids Telegram's 50 MB bot upload limit. The laptop pushes a catalog snapshot over HTTPS, so the bot can answer while the machine is off. The local bot remains as a rollback path.",
+          ],
+        },
+      ],
+    },
+  },
+  {
+    slug: "combustor-core",
+    name: "Combustor Core",
+    tagline: "One portable C++ core behind every Combustor game",
+    category: "product",
+    featured: false,
+    stack: ["C++17", "CMake", "C ABI", "Unity"],
+    accent: "green",
+    fallbackMilestone: "9 platform services",
+    updated: "2026-10-08",
+    caseStudy: {
+      summary:
+        "Combustor Core is the shared foundation for the games under Combustor Studio: saves, settings, analytics, remote config, consent, ads, in-app purchases, crash reporting and Play Games. I wrote it once in portable C++17 and expose it through a C ABI, so Unity, Godot and a bare Android app can use the same code instead of three implementations.",
+      sections: [
+        {
+          heading: "One core, several hosts",
+          body: [
+            "The public API is a `Core` object with a boot sequence, pause/resume/quit and one service per platform concern. The Unity adapter is a UPM package that binds the C ABI in C# and runs a headless smoke test. A config checker validates `game_config.json` for debug and release builds in CI.",
+          ],
+        },
+        {
+          heading: "Testable without a device",
+          body: [
+            "Every platform service has a mock port with failure injection, so the doctest suites and the Unity smoke test run without a phone, an SDK or a network. That choice is what lets the core be developed on the laptop and still ship inside a game build.",
+            "The Android AAR, Godot adapter and iOS host are not built yet. The C ABI and the Unity package are the parts that exist, and the README says so rather than implying the rest.",
+          ],
+        },
+      ],
+    },
+  },
+  {
+    slug: "neuro-evolution",
+    name: "Neuro-Evolution",
+    tagline: "A sword that learns how you fight, in a crypt that learns how to kill you",
+    category: "product",
+    featured: false,
+    stack: ["Python", "NumPy", "Godot", "Genetic Algorithms"],
+    accent: "purple",
+    fallbackMilestone: "Two evolved minds",
+    updated: "2026-10-17",
+    caseStudy: {
+      summary:
+        "Neuro-Evolution is a game prototype with two evolved minds watching the same player: a sword that learns which traits to forge from past fights, and a crypt that designs rooms for the wielder about to enter. I built the simulation in Python and the game in Godot, and kept the two brains in parity with a shared test.",
+      sections: [
+        {
+          heading: "The simulation",
+          body: [
+            "The sword scores 18 traits over 8 stats from what it has seen of past fights. Combat runs swing by swing, with hero classes, hidden player habits and a retirement step that turns a finished weapon into an heirloom. The evolution loop keeps the best 8 of 60 brains, mutates the rest with sigma decay, and logs a ledger per brain so weak branches can be pruned.",
+            "The crypt's mind is an MLP that picks room genes for the wielder about to enter, with one goal per difficulty. The Python and GDScript implementations are checked against each other, so a brain trained in one can be reasoned about in the other.",
+          ],
+        },
+        {
+          heading: "The game",
+          body: [
+            "The Godot side has movement, a three-hit combo, dash, parry and riposte, two enemy types, room generation with gates, and a hand-off to a new wielder on death. The Python suite has 61 tests, and the Godot suite covers level generation, dungeon flow and the room preview.",
+            "The sword's brain is not in the game yet: there is no weights exporter or GDScript brain for it. The crypt's brain is, and the gap is written down in the plan rather than hidden.",
+          ],
+        },
+      ],
+    },
+  },
+  {
+    slug: "palate",
+    name: "Palate",
+    tagline:
+      "Six visual styles for a UI, applied as a system rather than a coat of paint",
+    url: "https://github.com/bhaveshsinghal95182/palate",
+    urlLabel: "Source",
+    githubRepo: "palate",
+    category: "product",
+    featured: false,
+    stack: ["Python", "CSS", "Agent Skills"],
+    accent: "red",
+    fallbackMilestone: "Six styles",
+    updated: "2026-12-01",
+    caseStudy: {
+      summary:
+        "Palate is a skill that gives an agent six complete visual styles: Inkwell, Glasshouse, Blueprint, Ember, Newsprint and Clay. Naming one applies its tokens, type, depth, components, states and motion; the point is that a restyle changes the whole surface, not a few cards on top of the old one.",
+      sections: [
+        {
+          heading: "One style per surface",
+          body: [
+            "The rule is one style per surface. A glass card in a neumorphic page is a mistake, not a blend. The token contract comes before components, because leftover colours and radii are what make a restyle read as half finished, and empty, error, loading and disabled states get the style too.",
+          ],
+        },
+        {
+          heading: "The accessibility floor is a command",
+          body: [
+            "`scripts/contrast.py` checks every foreground and background pair and exits non-zero when one fails. The skill also asks for 4.5:1 body text, 44px targets, a visible focus ring, reduced motion and a layout that survives 390px, so the floor is enforced rather than promised.",
+          ],
+        },
+      ],
+    },
+  },
+  {
+    slug: "agent-skills",
+    name: "Agent Skills",
+    tagline: "A personal collection of 166 agent skills with a symlink installer",
+    url: "https://github.com/bhaveshsinghal95182/agent-skills",
+    urlLabel: "Source",
+    githubRepo: "agent-skills",
+    category: "package",
+    featured: false,
+    stack: ["Python", "Bash", "Markdown"],
+    accent: "red",
+    fallbackMilestone: "166 skills",
+    updated: "2026-12-01",
+    caseStudy: {
+      summary:
+        "Agent Skills is the collection of 166 skills I use with Claude Code, OpenCode and other harnesses that read a skills folder. Each skill is a folder with a `SKILL.md` and whatever references, scripts and assets it needs, and the installer symlinks the folders into the places the harnesses read.",
+      sections: [
+        {
+          heading: "An installer that does not delete work",
+          body: [
+            "The installer skips anything that already exists, refuses to replace a real directory, and can uninstall only the symlinks that point into the checkout. That last rule matters when the same folder is linked from several harnesses: a careless uninstall should not take local work with it.",
+          ],
+        },
+        {
+          heading: "One rule across the writing skills",
+          body: [
+            "The writing skills share a single rule, continuous sentences, defined once in `voice-dna`. The point is not a house style for its own sake; it keeps a script, a README and a reply sounding like the same person instead of three different templates.",
           ],
         },
       ],
