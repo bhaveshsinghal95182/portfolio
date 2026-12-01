@@ -35,7 +35,7 @@ export const contact = {
 } as const;
 
 export const summary =
-  "CS student at MMDU Haryana building developer tools, desktop apps and small products. Creator of Recso, Slatey and aisprite.";
+  "CS student at MMDU Haryana building developer tools, desktop apps and small services. Creator of Recso, Slatey, aisprite and ClockSync.";
 
 export const experience: Experience[] = [
   {
