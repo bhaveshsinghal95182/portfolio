@@ -944,36 +944,6 @@ export const projects: Project[] = [
     },
   },
   {
-    slug: "combustor-core",
-    name: "Combustor Core",
-    tagline: "One portable C++ core behind every Combustor game",
-    category: "product",
-    featured: false,
-    stack: ["C++17", "CMake", "C ABI", "Unity"],
-    accent: "green",
-    fallbackMilestone: "9 platform services",
-    updated: "2026-10-08",
-    caseStudy: {
-      summary:
-        "Combustor Core is the shared foundation for the games under Combustor Studio: saves, settings, analytics, remote config, consent, ads, in-app purchases, crash reporting and Play Games. I wrote it once in portable C++17 and expose it through a C ABI, so Unity, Godot and a bare Android app can use the same code instead of three implementations.",
-      sections: [
-        {
-          heading: "One core, several hosts",
-          body: [
-            "The public API is a `Core` object with a boot sequence, pause/resume/quit and one service per platform concern. The Unity adapter is a UPM package that binds the C ABI in C# and runs a headless smoke test. A config checker validates `game_config.json` for debug and release builds in CI.",
-          ],
-        },
-        {
-          heading: "Testable without a device",
-          body: [
-            "Every platform service has a mock port with failure injection, so the doctest suites and the Unity smoke test run without a phone, an SDK or a network. That choice is what lets the core be developed on the laptop and still ship inside a game build.",
-            "The Android AAR, Godot adapter and iOS host are not built yet. The C ABI and the Unity package are the parts that exist, and the README says so rather than implying the rest.",
-          ],
-        },
-      ],
-    },
-  },
-  {
     slug: "neuro-evolution",
     name: "Neuro-Evolution",
     tagline: "A sword that learns how you fight, in a crypt that learns how to kill you",
